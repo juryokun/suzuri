@@ -23,6 +23,9 @@ pub struct Config {
     apps: Vec<AppEntry>,
     vim: bool,
     font_size: u32,
+    /// Where a broken settings file was moved; reported once, never saved.
+    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    recovered: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -63,18 +66,38 @@ fn config_path(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(data_dir(app)?.join("config.json"))
 }
 
-fn load_config(app: &AppHandle) -> Result<Config, String> {
-    let path = config_path(app)?;
-    let mut config: Config = match fs::read_to_string(&path) {
-        Ok(s) => serde_json::from_str(&s).map_err(|e| format!("{}: {e}", path.display()))?,
+fn now_millis() -> Result<u128, String> {
+    Ok(SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_err(text)?
+        .as_millis())
+}
+
+/// A file that cannot be parsed is set aside, so the app can still start.
+fn read_config(path: &Path) -> Result<Config, String> {
+    let mut config = match fs::read(path) {
+        Ok(bytes) => match serde_json::from_slice::<Config>(&bytes) {
+            Ok(config) => config,
+            Err(_) => {
+                let backup = path.with_extension(format!("json.broken-{}", now_millis()?));
+                fs::rename(path, &backup).map_err(text)?;
+                Config { recovered: Some(backup.to_string_lossy().into_owned()), ..Config::default() }
+            }
+        },
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Config::default(),
         Err(e) => return Err(text(e)),
     };
+    config.font_size = match config.font_size {
+        0 => 13,
+        size => size.clamp(10, 32),
+    };
+    Ok(config)
+}
+
+fn load_config(app: &AppHandle) -> Result<Config, String> {
+    let mut config = read_config(&config_path(app)?)?;
     if config.memo_dir.is_empty() {
         config.memo_dir = default_memo_dir(app)?.to_string_lossy().into_owned();
-    }
-    if config.font_size == 0 {
-        config.font_size = 13;
     }
     Ok(config)
 }
@@ -240,11 +263,7 @@ pub fn get_opened(app: AppHandle) -> Result<HashMap<String, u64>, String> {
 pub fn mark_opened(app: AppHandle, name: String) -> Result<(), String> {
     let path = opened_path(&app)?;
     let mut opened = get_opened(app)?;
-    let now = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_err(text)?
-        .as_millis() as u64;
-    opened.insert(name, now);
+    opened.insert(name, now_millis()? as u64);
     write_atomic(&path, &serde_json::to_string(&opened).map_err(text)?)
 }
 
@@ -255,16 +274,69 @@ pub fn trash_memo(app: AppHandle, name: String) -> Result<(), String> {
     let from = memo_path(&dir, &name)?;
     let trash = Path::new(&dir).join(".trash");
     fs::create_dir_all(&trash).map_err(text)?;
-    let stamp = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_err(text)?
-        .as_millis();
-    fs::rename(from, trash.join(format!("{stamp}-{name}"))).map_err(text)
+    fs::rename(from, trash.join(format!("{}-{name}", now_millis()?))).map_err(text)?;
+    // The history only affects ordering, so the deletion stands even if this fails.
+    let _ = forget_opened(&opened_path(&app)?, &name);
+    Ok(())
+}
+
+fn forget_opened(path: &Path, name: &str) -> Result<(), String> {
+    let Ok(json) = fs::read_to_string(path) else {
+        return Ok(());
+    };
+    let mut opened: HashMap<String, u64> = serde_json::from_str(&json).map_err(text)?;
+    if opened.remove(name).is_some() {
+        write_atomic(path, &serde_json::to_string(&opened).map_err(text)?)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn scratch(label: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("shirusu-{label}-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn sets_a_broken_config_aside() {
+        let dir = scratch("config");
+        let path = dir.join("config.json");
+        fs::write(&path, "{ broken").unwrap();
+
+        let config = read_config(&path).unwrap();
+
+        assert!(!path.exists());
+        assert_eq!(fs::read_to_string(config.recovered.unwrap()).unwrap(), "{ broken");
+        assert_eq!(config.font_size, 13);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn keeps_the_font_size_in_range() {
+        let dir = scratch("font");
+        let path = dir.join("config.json");
+        for (written, read) in [(0, 13), (1, 10), (20, 20), (200, 32)] {
+            fs::write(&path, format!("{{\"fontSize\":{written}}}")).unwrap();
+            assert_eq!(read_config(&path).unwrap().font_size, read);
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn forgets_a_deleted_memo() {
+        let dir = scratch("opened");
+        let path = dir.join("opened.json");
+        fs::write(&path, r#"{"a.md":1,"b.md":2}"#).unwrap();
+
+        forget_opened(&path, "a.md").unwrap();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), r#"{"b.md":2}"#);
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn folder_follows_the_file_name() {

@@ -37,7 +37,8 @@ export function parseMemo(file: string, content: string): Memo {
   const str = (v: unknown) => (v == null ? "" : String(v));
   return {
     file,
-    title: str(title) || file.replace(/\.md$/, ""),
+    // An emptied title stays empty; only a file without the key is named after itself.
+    title: "title" in meta ? str(title) : file.replace(/\.md$/, ""),
     project: str(project),
     app: str(app),
     body,

@@ -10,6 +10,8 @@ export interface Config {
   vim: boolean;
   /** Text size of the memo body in px. */
   fontSize: number;
+  /** Where a broken settings file was moved, when the defaults replaced it. */
+  recovered?: string;
 }
 
 export interface MemoFile {

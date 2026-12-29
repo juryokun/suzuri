@@ -67,6 +67,10 @@ describe("memo files", () => {
     expect(m.title).toBe("note");
     expect(m.body).toBe("---\nただの区切り\n---\n本文");
   });
+  it("keeps an emptied title empty", () => {
+    expect(parseMemo("a.md", serializeMemo(memo({ title: "" }))).title).toBe("");
+    expect(parseMemo("a.md", "---\nproject: P\n---\n").title).toBe("a");
+  });
   it("avoids file name collisions", () => {
     const now = new Date(2026, 11, 27, 9, 5, 3);
     expect(newFileName(now, new Set(["20261227-090503.md"]))).toBe("20261227-090503-2.md");

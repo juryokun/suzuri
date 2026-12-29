@@ -193,10 +193,10 @@ async function show(memo: Memo | null) {
 
 /** Settles when the current Notion operation ends. */
 let working: Promise<void> = Promise.resolve();
-const busy = (label: string, task: () => Promise<void>) => (working = runBusy(label, task));
+const busy = (label: string, task: () => Promise<void>, save = true) => (working = runBusy(label, task, save));
 
-/** Blocks the UI while talking to Notion so the memo cannot change underneath. */
-async function runBusy(label: string, task: () => Promise<void>) {
+/** Blocks the UI during a Notion operation or a reload so the memo cannot change underneath. */
+async function runBusy(label: string, task: () => Promise<void>, save: boolean) {
   const active = document.activeElement as HTMLElement | null;
   active?.blur();
   $("busy").querySelector("span")!.textContent = label;
@@ -204,7 +204,7 @@ async function runBusy(label: string, task: () => Promise<void>) {
   document.querySelectorAll<HTMLElement>("main").forEach((e) => (e.inert = true));
   status("");
   try {
-    await flush();
+    if (save) await flush();
     await task();
   } catch (e) {
     report(e);
@@ -236,7 +236,7 @@ const upload = () =>
     if (!result) return status("アップロードを中止しました。");
     await store(result);
     await show(result);
-    status(`「${result.title}」をアップロードしました。`);
+    status(`「${result.title || "無題"}」をアップロードしました。`);
   });
 
 async function download(pageId: string) {
@@ -346,13 +346,36 @@ async function createMemo() {
 async function removeMemo() {
   const memo = current;
   if (!memo) return;
-  if (!(await backend.confirm(`「${memo.title}」を削除しますか？\n（保存フォルダの .trash に移動します。Notion側のページは残ります）`))) return;
+  if (!(await backend.confirm(`「${memo.title || "無題"}」を削除しますか？\n（保存フォルダの .trash に移動します。Notion側のページは残ります）`))) return;
   await flush();
   await backend.trashMemo(memo.file);
   memos = memos.filter((m) => m !== memo);
   current = null;
   await show(null);
 }
+
+/** Reads the memo folder again, to pick up changes made outside the app. */
+const reloadFolder = () =>
+  busy(
+    "再読み込み中…",
+    async () => {
+      try {
+        await flush();
+      } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e);
+        if (!(await backend.confirm(`保存できない編集があります（${reason}）。\n編集を破棄して再読み込みしますか？`))) return;
+        dirty.clear();
+      }
+      const open = current?.file;
+      // Emptied first, so nothing stale is left to edit if the folder cannot be read.
+      memos = [];
+      await show(null);
+      await reload();
+      await show(memos.find((m) => m.file === open) ?? null);
+      status("再読み込みしました。");
+    },
+    false,
+  );
 
 /** Handles `shirusu://` URLs, e.g. from a launcher. */
 async function follow(link: Link) {
@@ -418,6 +441,10 @@ async function start() {
   // An unreadable memo folder must not leave the buttons (and settings) dead.
   const loadError = await reload().then(() => null, (e: unknown) => e);
   if (loadError) report(loadError);
+  if (config.recovered) {
+    const also = loadError ? `\n${loadError}` : "";
+    status(`設定ファイルが壊れていたため、初期設定で起動しました。元のファイル: ${config.recovered}${also}`, true);
+  }
   // Start on the memo used last, ready to be written in.
   const opened = await backend.getOpened().catch((): Record<string, number> => ({}));
   const [last] = recentMemos(memos, (m) => opened[m.file] ?? modified.get(m.file) ?? 0, "");
@@ -431,6 +458,7 @@ async function start() {
   $("upload").onclick = upload;
   $("download").onclick = () => busy("ダウンロード中…", () => download(current!.notionPageId));
   $("remote").onclick = openRemote;
+  $("reload").onclick = reloadFolder;
   $("open-settings").onclick = () => openSettings().catch(report);
   $("save-settings").onclick = (e) => {
     e.preventDefault();

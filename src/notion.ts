@@ -262,7 +262,7 @@ export class NotionClient {
     const remote = await this.fetch(pageId);
     if (!remote) throw new Error("Notion側のページが見つかりません。");
     if (existing && (await localHashOf(existing)) !== existing.localHash) {
-      if (!(await confirm(`「${existing.title}」には未アップロードの変更があります。Notionの内容で上書きしますか？`))) return null;
+      if (!(await confirm(`「${existing.title || "無題"}」には未アップロードの変更があります。Notionの内容で上書きしますか？`))) return null;
     }
     if (remote.incomplete) {
       if (!(await confirm("一部のブロックはMarkdownに変換できず、<unknown> と表示されます。ダウンロードしますか？"))) return null;
