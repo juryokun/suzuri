@@ -1,6 +1,17 @@
-export type Link = { action: "new" } | { action: "recent" } | { action: "open"; file: string };
+export type Link =
+  | { action: "new" }
+  | { action: "recent" }
+  | { action: "open"; file: string }
+  | { action: "key"; memo: KeyedMemo };
 
-/** Parses `suzuri://new`, `suzuri://recent` and `suzuri://open?file=…`; anything else is ignored. */
+/** A memo named by the caller. `key` is any string; `title` and `project` are used only to create it. */
+export interface KeyedMemo {
+  key: string;
+  title: string;
+  project: string;
+}
+
+/** Parses `suzuri://new`, `recent`, `open?file=…` and `open?key=…&title=…&project=…`; anything else is ignored. */
 export function parseLink(url: string): Link | null {
   let parsed: URL;
   try {
@@ -11,6 +22,9 @@ export function parseLink(url: string): Link | null {
   if (parsed.protocol !== "suzuri:") return null;
   if (parsed.host === "new") return { action: "new" };
   if (parsed.host === "recent") return { action: "recent" };
-  const file = parsed.searchParams.get("file");
-  return parsed.host === "open" && file ? { action: "open", file } : null;
+  if (parsed.host !== "open") return null;
+  const text = (name: string) => parsed.searchParams.get(name) ?? "";
+  if (text("file")) return { action: "open", file: text("file") };
+  const key = text("key");
+  return key ? { action: "key", memo: { key, title: text("title"), project: text("project") } } : null;
 }

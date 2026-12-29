@@ -2,7 +2,8 @@ import { createAppsForm } from "./apps-form";
 import { activeApps, appOf, isArchivedProject, parseApps, projectChoices, projectsOf, register } from "./apps";
 import { tauriBackend, type Backend, type Config } from "./backend";
 import { createEditor } from "./editor";
-import { parseLink, type Link } from "./link";
+import { KEY, keyedAttributes, keyedMemo } from "./keyed";
+import { parseLink, type Link, type KeyedMemo } from "./link";
 import { localHashOf, newFileName, parseMemo, serializeMemo, type Memo } from "./memo";
 import { NotionClient, parseDatabaseId } from "./notion";
 import { openPicker, recentMemos } from "./picker";
@@ -321,7 +322,7 @@ async function saveSettings() {
   status("設定を保存しました。");
 }
 
-async function createMemo() {
+async function createMemo(given: Partial<Memo> = {}) {
   // A new memo continues with the open one's app and project, unless archived.
   const chosenApp = current?.app ?? "";
   const appValue = isArchivedApp(chosenApp) ? "" : chosenApp;
@@ -337,6 +338,7 @@ async function createMemo() {
     localHash: "",
     remoteHash: "",
     extra: {},
+    ...given,
   };
   await store(memo);
   await show(memo);
@@ -377,6 +379,31 @@ const reloadFolder = () =>
     false,
   );
 
+/** Picks up files added since the list was loaded, keeping the open memo. */
+async function refresh() {
+  await flush();
+  const open = current?.file;
+  await reload();
+  current = memos.find((m) => m.file === open) ?? null;
+}
+
+/** Opens the memo with the key, creating it the first time. */
+async function openKeyed({ key, title, project }: KeyedMemo) {
+  const opened = await backend.getOpened();
+  const find = () => keyedMemo(memos, key, (m) => opened[m.file] ?? modified.get(m.file) ?? 0);
+  if (!find()) await refresh();
+  const memo = find();
+  if (memo) await show(memo);
+  else {
+    await createMemo({
+      title: title || "無題",
+      ...keyedAttributes(config.apps, project),
+      extra: { [KEY]: key },
+    });
+  }
+  editor.focus();
+}
+
 /** Handles `suzuri://` URLs, e.g. from a launcher. */
 async function follow(link: Link) {
   await working;
@@ -388,13 +415,11 @@ async function follow(link: Link) {
     return;
   }
   if (link.action === "recent") return openSearch();
+  if (link.action === "key") return openKeyed(link.memo);
   let memo = memos.find((m) => m.file === link.file);
   if (!memo) {
     // The file may have been added since the list was loaded.
-    await flush();
-    const open = current?.file;
-    await reload();
-    current = memos.find((m) => m.file === open) ?? null;
+    await refresh();
     memo = memos.find((m) => m.file === link.file);
   }
   if (!memo) {
