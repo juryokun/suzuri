@@ -1,7 +1,7 @@
 // In-memory backend for `npm run dev` in an ordinary browser (UI checks only).
 import type { Backend, Config, MemoFile } from "./backend";
 
-let config: Config = { memoDir: "(ブラウザプレビュー)", database: "", apps: [{ name: "Shirusu", projects: ["個人開発", "社内ツール"] }, { name: "タスク管理", projects: ["リニューアル"] }], vim: false, fontSize: 13 };
+let config: Config = { memoDir: "(ブラウザプレビュー)", database: "", apps: [{ name: "Suzuri", projects: ["個人開発", "社内ツール"] }, { name: "タスク管理", projects: ["リニューアル"] }], vim: false, fontSize: 13 };
 const files = new Map<string, MemoFile>([
   [
     "sample.md",
@@ -11,7 +11,7 @@ const files = new Map<string, MemoFile>([
       content: `---
 title: サンプルメモ
 project: 個人開発
-app: Shirusu
+app: Suzuri
 ---
 
 # 見出し1

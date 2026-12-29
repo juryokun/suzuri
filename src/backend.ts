@@ -48,6 +48,6 @@ export const tauriBackend: Backend = {
   setToken: (token) => invoke("set_token", { token }),
   useAsciiInput: () => invoke("use_ascii_input"),
   notion: (method, path, body) => invoke("notion_request", { method, path, body }),
-  confirm: (message) => ask(message, { title: "Shirusu", kind: "warning" }),
+  confirm: (message) => ask(message, { title: "Suzuri", kind: "warning" }),
   pickFolder: (current) => open({ directory: true, defaultPath: current }),
 };

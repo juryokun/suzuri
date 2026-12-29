@@ -1,6 +1,6 @@
 export type Link = { action: "new" } | { action: "recent" } | { action: "open"; file: string };
 
-/** Parses `shirusu://new`, `shirusu://recent` and `shirusu://open?file=…`; anything else is ignored. */
+/** Parses `suzuri://new`, `suzuri://recent` and `suzuri://open?file=…`; anything else is ignored. */
 export function parseLink(url: string): Link | null {
   let parsed: URL;
   try {
@@ -8,7 +8,7 @@ export function parseLink(url: string): Link | null {
   } catch {
     return null;
   }
-  if (parsed.protocol !== "shirusu:") return null;
+  if (parsed.protocol !== "suzuri:") return null;
   if (parsed.host === "new") return { action: "new" };
   if (parsed.host === "recent") return { action: "recent" };
   const file = parsed.searchParams.get("file");

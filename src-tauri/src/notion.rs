@@ -8,7 +8,7 @@ use std::time::Duration;
 const VERSION: &str = "2026-12-01";
 
 fn entry() -> Result<keyring::Entry, String> {
-    keyring::Entry::new("shirusu", "notion-token").map_err(|e| e.to_string())
+    keyring::Entry::new("suzuri", "notion-token").map_err(|e| e.to_string())
 }
 
 #[tauri::command]

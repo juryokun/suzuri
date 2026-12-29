@@ -54,7 +54,7 @@ fn data_dir(_app: &AppHandle) -> Result<PathBuf, String> {
 
 #[cfg(not(debug_assertions))]
 fn default_memo_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().document_dir().map_err(text)?.join("Shirusu"))
+    Ok(app.path().document_dir().map_err(text)?.join("Suzuri"))
 }
 
 #[cfg(debug_assertions)]
@@ -296,7 +296,7 @@ mod tests {
     use super::*;
 
     fn scratch(label: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("shirusu-{label}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("suzuri-{label}-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -350,7 +350,7 @@ mod tests {
 
     #[test]
     fn moves_dated_memos_without_overwriting() {
-        let dir = std::env::temp_dir().join(format!("shirusu-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("suzuri-test-{}", std::process::id()));
         let month = dir.join("2026/12");
         fs::create_dir_all(&month).unwrap();
         fs::write(month.join("20261229-153000.md"), "old").unwrap();

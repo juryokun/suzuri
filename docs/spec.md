@@ -1,4 +1,4 @@
-# Shirusu 仕様書
+# Suzuri 仕様書
 
 - 対象: v0.1.0（コミット `a711793` に、15章の検討で決めた修正を加えた実装）
 - この文書は**現在の実装の動作**を記述します。制限として受け入れた点は「[15. 受け入れている制限](#15-受け入れている制限)」にまとめています。
@@ -30,7 +30,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 名称 / 識別子 | Shirusu / `com.juryokun.shirusu` |
+| 名称 / 識別子 | Suzuri / `com.juryokun.suzuri` |
 | 対象 OS | macOS |
 | UI 言語 | 日本語 |
 | ウィンドウ | 1枚。初期 480×640、最小 320×240 |
@@ -93,7 +93,7 @@ UTF-8 の Markdown。先頭に YAML front matter。
 ---
 title: 同期の設計
 project: 個人開発
-app: Shirusu
+app: Suzuri
 notion_page_id: 0123…
 local_hash: ab12…
 remote_hash: cd34…
@@ -137,7 +137,7 @@ remote_hash: cd34…
 
 | キー | 型 | 既定値 | 意味 |
 |---|---|---|---|
-| `memoDir` | string | `~/Documents/Shirusu` | 保存フォルダ |
+| `memoDir` | string | `~/Documents/Suzuri` | 保存フォルダ |
 | `database` | string | `""` | Notion データベースの URL か ID（入力のまま保存） |
 | `apps` | `AppEntry[]` | `[]` | アプリとプロジェクト |
 | `vim` | bool | `false` | Vim キーバインド |
@@ -158,10 +158,10 @@ remote_hash: cd34…
 
 | ビルド | `config.json` / `opened.json` | 既定の保存フォルダ |
 |---|---|---|
-| リリース | アプリ設定ディレクトリ（`~/Library/Application Support/com.juryokun.shirusu/`） | `~/Documents/Shirusu` |
+| リリース | アプリ設定ディレクトリ（`~/Library/Application Support/com.juryokun.suzuri/`） | `~/Documents/Suzuri` |
 | 開発（debug） | ソース直下の `dev-data/` | `dev-data/memos` |
 
-Notion トークンは両ビルド共通で、macOS キーチェーン（service `shirusu`、account `notion-token`）に保存する。トークンを WebView へ返すコマンドは無い。
+Notion トークンは両ビルド共通で、macOS キーチェーン（service `suzuri`、account `notion-token`）に保存する。トークンを WebView へ返すコマンドは無い。
 
 ## 4. 保存フォルダとファイル操作
 
@@ -466,9 +466,9 @@ notion_page_id がない → 新規作成
 
 | URL | 動作 |
 |---|---|
-| `shirusu://new` | 新規メモを作りエディタにフォーカス |
-| `shirusu://recent` | 検索の小画面を開く |
-| `shirusu://open?file=<名前>` | そのメモを開く（名前は URL エンコード） |
+| `suzuri://new` | 新規メモを作りエディタにフォーカス |
+| `suzuri://recent` | 検索の小画面を開く |
+| `suzuri://open?file=<名前>` | そのメモを開く（名前は URL エンコード） |
 
 - `URL-01` 上記以外、`file` の無い `open` は無視する。
 - `URL-02` 受信時はウィンドウを復元して前面に出し、ダイアログとメニューを閉じる（設定の未保存の入力は破棄）。
@@ -559,7 +559,7 @@ npm run build
 | M16 | Vim オン → 日本語入力のままノーマルモードへ | 英数に切り替わる |
 | M17 | Vim で `yy` → 他アプリに貼り付け | ヤンクした行が貼れる |
 | M18 | Vim で `s` → ラベル入力 | 目的の単語へ移動し、`Ctrl-o` で戻る |
-| M19 | `open "shirusu://new"`（起動中・終了中の両方） | 新規メモが1件だけ作られる |
+| M19 | `open "suzuri://new"`（起動中・終了中の両方） | 新規メモが1件だけ作られる |
 | M20 | 開いているメモを別のエディタで変更 → 「再読み込み」 | 変更が反映される |
 | M21 | 保存フォルダを書き込み不可にして編集 → 「再読み込み」 | 破棄の確認が出る。拒否すると編集が残り、承諾するとディスクの内容になる |
 | M22 | `config.json` を壊して起動 | エラーが表示され、初期設定で操作できる。元のファイルは退避される |

@@ -20,5 +20,5 @@ pub fn run() {
             notion::notion_request,
         ])
         .run(tauri::generate_context!())
-        .expect("failed to run shirusu");
+        .expect("failed to run suzuri");
 }

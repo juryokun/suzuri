@@ -377,7 +377,7 @@ const reloadFolder = () =>
     false,
   );
 
-/** Handles `shirusu://` URLs, e.g. from a launcher. */
+/** Handles `suzuri://` URLs, e.g. from a launcher. */
 async function follow(link: Link) {
   await working;
   document.querySelectorAll("dialog[open]").forEach((d) => (d as HTMLDialogElement).close());

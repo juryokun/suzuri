@@ -1,4 +1,4 @@
-# Shirusu
+# Suzuri
 
 ローカルのMarkdownメモをNotionのデータベースと同期するmacOSアプリ（Tauri）。
 
@@ -7,7 +7,7 @@
 ```bash
 npm install
 npm run tauri dev     # 開発
-npm run tauri build   # src-tauri/target/release/bundle/macos/Shirusu.app
+npm run tauri build   # src-tauri/target/release/bundle/macos/Suzuri.app
 npm test
 ```
 
@@ -32,7 +32,7 @@ npm test
 - 「設定」でアプリを追加し、アプリごとにプロジェクトを登録します。メモはプロジェクトを選ぶとアプリも自動で決まります。アプリだけを選ぶこともできます。
 - 使い終えたアプリやプロジェクトは「設定」でアーカイブできます（「戻す」で復元、「保存」で確定）。新しいメモの候補から外れますが、既存のメモはそのままです。
 - 作成日時が名前のメモ（`YYYYMMDD-HHMMSS.md`）は保存フォルダの `年/月/` に置きます。直下にあるものは一覧の読み込み時に自動で移動します。それ以外の名前のファイルは直下に置いてください。
-- メモは保存フォルダ（初期値 `~/Documents/Shirusu`）の `.md` ファイル。属性はYAML front matterに保存し、入力は自動保存。
+- メモは保存フォルダ（初期値 `~/Documents/Suzuri`）の `.md` ファイル。属性はYAML front matterに保存し、入力は自動保存。
 - 「設定」で「Vimキーバインドを使う」をオンにすると、エディタをVim風に操作できます。`:w` で保存できます。ヤンク（`y`、`yy`）した内容はクリップボードにもコピーされます。ノーマルモードとビジュアルモードでは入力ソースを英数に切り替えます。
   - `s` でカーソルより後、`S` で前を対象にラベルが付きます。今の行は単語に、他の行は行頭に付き、行を選ぶとその行の単語にラベルが付いて移動できます（`Esc` で取り消し、`Ctrl-o` で戻る）。Vim標準の `s`・`S` は `cl`・`cc` で代用してください。
 - 「設定」でメモ本文の文字サイズ（10〜32px）を変えられます。⌘＋ / ⌘− でもその場で変えられ、⌘0 で13pxに戻ります。
@@ -45,7 +45,7 @@ npm test
 
 ## URLでの操作
 
-`shirusu://new`（新規メモ）、`shirusu://recent`（検索の小画面）、`shirusu://open?file=<ファイル名>` で操作できます。RaycastなどのランチャーにはQuicklinkとしてURLを登録します。URLはアプリを `/Applications` に置いて一度起動すると使えます。
+`suzuri://new`（新規メモ）、`suzuri://recent`（検索の小画面）、`suzuri://open?file=<ファイル名>` で操作できます。RaycastなどのランチャーにはQuicklinkとしてURLを登録します。URLはアプリを `/Applications` に置いて一度起動すると使えます。
 
 ## 制限
 
