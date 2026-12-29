@@ -59,6 +59,12 @@ npm test
 - 引数や動作の詳細は [docs/url-api.md](docs/url-api.md) を参照してください。
 - `title` と `project` は作るときだけ使います。プロジェクト名が1つのアプリだけに登録されていれば、アプリとプロジェクトも設定します。
 
+メモがあるかどうかは、URLではなくコマンドで確認します（あれば終了コード0、なければ1、確認できなければ2）。詳しくは `docs/url-api.md`。
+
+```bash
+/Applications/Suzuri.app/Contents/MacOS/suzuri exists --key "myapp:42"
+```
+
 ## 制限
 
 - 同期は手動です。

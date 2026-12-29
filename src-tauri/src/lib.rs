@@ -1,5 +1,6 @@
 #[cfg(all(debug_assertions, target_os = "macos"))]
 mod dev_icon;
+pub mod cli;
 mod ime;
 mod notion;
 mod store;

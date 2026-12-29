@@ -177,6 +177,54 @@ fn memo_folders(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     Ok(folders)
 }
 
+/// The name and path of each memo, without moving or changing anything, so
+/// dated memos not yet moved into their month count as well.
+pub(crate) fn memo_files(dir: &Path) -> std::io::Result<Vec<(String, PathBuf)>> {
+    let mut found = Vec::new();
+    for folder in memo_folders(dir)? {
+        for entry in fs::read_dir(&folder)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = entry.path();
+            if !name.starts_with('.')
+                && name.ends_with(".md")
+                && path.is_file()
+                && (folder == dir || memo_location(dir, &name) == path)
+            {
+                found.push((name, path));
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// The memo folder the app uses, found without a running app. A broken settings
+/// file is left for the app to set aside.
+pub(crate) fn current_memo_dir() -> Result<String, String> {
+    #[cfg(debug_assertions)]
+    let (data, default) = {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name("dev-data");
+        let default = data.join("memos");
+        (data, default)
+    };
+    // The same folders as `app_config_dir` and `document_dir` on macOS.
+    #[cfg(not(debug_assertions))]
+    let (data, default) = {
+        let home = PathBuf::from(std::env::var_os("HOME").ok_or("HOME がありません")?);
+        let identifier = "com.juryokun.suzuri";
+        (home.join("Library/Application Support").join(identifier), home.join("Documents/Suzuri"))
+    };
+    let path = data.join("config.json");
+    let memo_dir = match fs::read(&path) {
+        Ok(bytes) => serde_json::from_slice::<Config>(&bytes)
+            .map_err(|e| format!("設定ファイル {} を読めません: {e}", path.display()))?
+            .memo_dir,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(format!("設定ファイル {} を読めません: {e}", path.display())),
+    };
+    Ok(if memo_dir.is_empty() { default.to_string_lossy().into_owned() } else { memo_dir })
+}
+
 /// Only plain `*.md` file names are accepted; the folder follows from the name.
 fn memo_path(dir: &str, name: &str) -> Result<PathBuf, String> {
     if name.starts_with('.') || name.contains(['/', '\\']) || !name.ends_with(".md") {
