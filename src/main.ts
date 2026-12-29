@@ -461,6 +461,10 @@ async function start() {
   if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
     backend = (await import("./preview")).previewBackend;
   }
+  void backend.isDev().then((dev) => {
+    document.documentElement.classList.toggle("dev", dev);
+    document.getElementById("dev")!.hidden = !dev;
+  });
   config = await backend.getConfig();
   applyConfig();
   // An unreadable memo folder must not leave the buttons (and settings) dead.

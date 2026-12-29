@@ -46,5 +46,6 @@ export const previewBackend: Backend = {
   notion: async () => ({ status: 400, body: { message: "プレビューではNotionに接続しません" }, retryAfter: null }),
   confirm: async (message) => window.confirm(message),
   pickFolder: async () => null,
+  isDev: async () => true,
   useAsciiInput: async () => {},
 };

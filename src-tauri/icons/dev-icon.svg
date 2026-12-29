@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Icon of development builds: the app icon with "DEV" on top.
+       rsvg-convert src-tauri/icons/dev-icon.svg -o src-tauri/icons/dev-icon.png -->
+  <image href="icon.svg" width="1024" height="1024"/>
+  <rect x="496" y="672" width="464" height="232" rx="48" fill="#d9480f" stroke="#fff" stroke-width="14"/>
+  <text x="728" y="848" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="170" font-weight="bold" letter-spacing="6" fill="#fff">DEV</text>
+</svg>

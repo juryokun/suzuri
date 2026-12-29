@@ -34,6 +34,8 @@ export interface Backend {
   confirm(message: string): Promise<boolean>;
   pickFolder(current: string): Promise<string | null>;
   useAsciiInput(): Promise<void>;
+  /** Whether this is a development build, which is marked on screen. */
+  isDev(): Promise<boolean>;
 }
 
 export const tauriBackend: Backend = {
@@ -47,6 +49,7 @@ export const tauriBackend: Backend = {
   hasToken: () => invoke("has_token"),
   setToken: (token) => invoke("set_token", { token }),
   useAsciiInput: () => invoke("use_ascii_input"),
+  isDev: () => invoke("is_dev"),
   notion: (method, path, body) => invoke("notion_request", { method, path, body }),
   confirm: (message) => ask(message, { title: "Suzuri", kind: "warning" }),
   pickFolder: (current) => open({ directory: true, defaultPath: current }),
