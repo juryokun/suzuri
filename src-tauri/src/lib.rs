@@ -31,6 +31,8 @@ pub fn run() {
             store::list_memos,
             store::write_memo,
             store::trash_memo,
+            store::count_trash,
+            store::empty_trash,
             store::mark_opened,
             store::get_opened,
             notion::has_token,

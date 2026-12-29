@@ -59,6 +59,24 @@ export function serializeMemo(memo: Memo): string {
   return `---\n${stringify(meta)}---\n\n${memo.body}`;
 }
 
+/** The title of a memo nobody has named. */
+export const UNTITLED = "無題";
+
+/**
+ * Whether nothing was written in the memo, so it can be discarded. A title, a
+ * Notion page or front matter added by hand is worth keeping; `key` is not,
+ * as opening the key again recreates the memo.
+ */
+export function isBlank(memo: Memo): boolean {
+  const title = memo.title.trim();
+  return (
+    !memo.body.trim() &&
+    (!title || title === UNTITLED) &&
+    !memo.notionPageId &&
+    Object.keys(memo.extra).every((k) => k === "key")
+  );
+}
+
 export async function hashContent(title: string, project: string, app: string, body: string): Promise<string> {
   const data = new TextEncoder().encode(JSON.stringify([title, project, app, body.trimEnd()]));
   const digest = await crypto.subtle.digest("SHA-256", data);

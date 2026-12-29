@@ -280,6 +280,43 @@ pub fn trash_memo(app: AppHandle, name: String) -> Result<(), String> {
     Ok(())
 }
 
+/// The memos `trash_memo` put there (`<time>-<name>.md`). The memo folder may
+/// be shared with another tool that has its own `.trash`, so nothing else counts.
+fn trashed_memos(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let entries = match fs::read_dir(dir.join(".trash")) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let mut found = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let ours = name.ends_with(".md")
+            && name.split_once('-').is_some_and(|(time, _)| time.len() >= 13 && time.bytes().all(|b| b.is_ascii_digit()));
+        if ours && entry.file_type()?.is_file() {
+            found.push(entry.path());
+        }
+    }
+    Ok(found)
+}
+
+#[tauri::command]
+pub fn count_trash(app: AppHandle) -> Result<usize, String> {
+    let dir = load_config(&app)?.memo_dir;
+    Ok(trashed_memos(Path::new(&dir)).map_err(text)?.len())
+}
+
+/// Deletes the trashed memos for good.
+#[tauri::command]
+pub fn empty_trash(app: AppHandle) -> Result<(), String> {
+    let dir = load_config(&app)?.memo_dir;
+    for path in trashed_memos(Path::new(&dir)).map_err(text)? {
+        fs::remove_file(path).map_err(text)?;
+    }
+    Ok(())
+}
+
 fn forget_opened(path: &Path, name: &str) -> Result<(), String> {
     let Ok(json) = fs::read_to_string(path) else {
         return Ok(());
@@ -335,6 +372,20 @@ mod tests {
         forget_opened(&path, "a.md").unwrap();
 
         assert_eq!(fs::read_to_string(&path).unwrap(), r#"{"b.md":2}"#);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn finds_only_its_own_trash() {
+        let dir = scratch("trash");
+        assert!(trashed_memos(&dir).unwrap().is_empty());
+        let trash = dir.join(".trash");
+        fs::create_dir_all(trash.join("1767000000000-folder.md")).unwrap();
+        for name in ["1767000000000-a.md", "note.md", "2026-12-29.md", "1767000000000-a.png"] {
+            fs::write(trash.join(name), "").unwrap();
+        }
+
+        assert_eq!(trashed_memos(&dir).unwrap(), vec![trash.join("1767000000000-a.md")]);
         fs::remove_dir_all(dir).unwrap();
     }
 

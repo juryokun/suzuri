@@ -4,7 +4,7 @@ import { tauriBackend, type Backend, type Config } from "./backend";
 import { createEditor } from "./editor";
 import { KEY, keyedAttributes, keyedMemo } from "./keyed";
 import { parseLink, type Link, type KeyedMemo } from "./link";
-import { localHashOf, newFileName, parseMemo, serializeMemo, type Memo } from "./memo";
+import { isBlank, localHashOf, newFileName, parseMemo, serializeMemo, UNTITLED, type Memo } from "./memo";
 import { NotionClient, parseDatabaseId } from "./notion";
 import { openPicker, recentMemos } from "./picker";
 
@@ -174,8 +174,22 @@ async function openSearch() {
   });
 }
 
+/** Trashes a memo nothing was written in. A failure must not block the caller. */
+async function discardIfBlank(memo: Memo) {
+  if (!isBlank(memo)) return;
+  try {
+    await backend.trashMemo(memo.file);
+    memos = memos.filter((m) => m.file !== memo.file);
+  } catch (e) {
+    report(e);
+  }
+}
+
 async function show(memo: Memo | null) {
   await flush();
+  // Only when moving to another memo: a reload passes through null, and the file
+  // may have been filled in outside the app since it was read.
+  if (memo && current && current.file !== memo.file) await discardIfBlank(current);
   current = memo;
   $("title").hidden = !memo;
   $("editor").hidden = !memo;
@@ -330,7 +344,7 @@ async function createMemo(given: Partial<Memo> = {}) {
   const project = chosen && !isArchivedProject(config.apps, chosenApp, chosen) ? chosen : "";
   const memo: Memo = {
     file: newFileName(new Date(), new Set(memos.map((m) => m.file))),
-    title: "無題",
+    title: UNTITLED,
     project,
     app: appValue || appOf(config.apps, project),
     body: "",
@@ -354,6 +368,14 @@ async function removeMemo() {
   memos = memos.filter((m) => m !== memo);
   current = null;
   await show(null);
+}
+
+async function emptyTrash() {
+  const count = await backend.countTrash();
+  if (!count) return status("ゴミ箱は空です。");
+  if (!(await backend.confirm(`ゴミ箱（.trash）のメモ${count}件を完全に削除しますか？\n元に戻せません。`))) return;
+  await backend.emptyTrash();
+  status("ゴミ箱を空にしました。");
 }
 
 /** Reads the memo folder again, to pick up changes made outside the app. */
@@ -396,7 +418,7 @@ async function openKeyed({ key, title, project }: KeyedMemo) {
   if (memo) await show(memo);
   else {
     await createMemo({
-      title: title || "無題",
+      title: title || UNTITLED,
       ...keyedAttributes(config.apps, project),
       extra: { [KEY]: key },
     });
@@ -474,6 +496,8 @@ async function start() {
     const also = loadError ? `\n${loadError}` : "";
     status(`設定ファイルが壊れていたため、初期設定で起動しました。元のファイル: ${config.recovered}${also}`, true);
   }
+  // Blank memos left behind, e.g. by quitting while one was open.
+  for (const memo of [...memos]) await discardIfBlank(memo);
   // Start on the memo used last, ready to be written in.
   const opened = await backend.getOpened().catch((): Record<string, number> => ({}));
   const [last] = recentMemos(memos, (m) => opened[m.file] ?? modified.get(m.file) ?? 0, "");
@@ -487,6 +511,7 @@ async function start() {
   $("upload").onclick = upload;
   $("download").onclick = () => busy("ダウンロード中…", () => download(current!.notionPageId));
   $("remote").onclick = openRemote;
+  $("empty-trash").onclick = () => emptyTrash().catch(report);
   $("reload").onclick = reloadFolder;
   $("open-settings").onclick = () => openSettings().catch(report);
   $("save-settings").onclick = (e) => {
@@ -578,7 +603,9 @@ async function start() {
       } catch (e) {
         event.preventDefault();
         report(e);
+        return;
       }
+      if (current) await discardIfBlank(current);
     });
     await listenForLinks();
   }

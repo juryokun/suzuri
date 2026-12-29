@@ -33,12 +33,16 @@ console.log("hello", answer);
   ],
 ]);
 
+let trashed = 0;
+
 export const previewBackend: Backend = {
   getConfig: async () => ({ ...config }),
   setConfig: async (next) => void (config = next),
   listMemos: async () => [...files.values()],
   writeMemo: async (name, content) => void files.set(name, { name, content, modified: Date.now() }),
-  trashMemo: async (name) => void files.delete(name),
+  trashMemo: async (name) => void (files.delete(name) && trashed++),
+  countTrash: async () => trashed,
+  emptyTrash: async () => void (trashed = 0),
   markOpened: async () => {},
   getOpened: async () => ({}),
   hasToken: async () => false,

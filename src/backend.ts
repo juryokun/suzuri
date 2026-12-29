@@ -26,6 +26,10 @@ export interface Backend {
   listMemos(): Promise<MemoFile[]>;
   writeMemo(name: string, content: string): Promise<void>;
   trashMemo(name: string): Promise<void>;
+  /** The number of memos in `.trash`. */
+  countTrash(): Promise<number>;
+  /** Deletes the memos in `.trash` for good. */
+  emptyTrash(): Promise<void>;
   markOpened(name: string): Promise<void>;
   getOpened(): Promise<Record<string, number>>;
   hasToken(): Promise<boolean>;
@@ -44,6 +48,8 @@ export const tauriBackend: Backend = {
   listMemos: () => invoke("list_memos"),
   writeMemo: (name, content) => invoke("write_memo", { name, content }),
   trashMemo: (name) => invoke("trash_memo", { name }),
+  countTrash: () => invoke("count_trash"),
+  emptyTrash: () => invoke("empty_trash"),
   markOpened: (name) => invoke("mark_opened", { name }),
   getOpened: () => invoke("get_opened"),
   hasToken: () => invoke("has_token"),
